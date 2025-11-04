@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+pydantic
+httpx
+pymysql
+respx
+pytest
+# If using mysqlclient instead:
+# mysqlclient

@@ -1,0 +1,52 @@
+import re
+from collections import Counter
+from typing import List, Dict
+from sqlmodel import Session
+from app.repositories.para_repo import ParagraphRepository
+from app.repositories.dictionary_repo import DictionaryRepository
+from app.clients import ParagraphClient, DictionaryClient
+
+TOKEN_REGEX = re.compile(r"[a-zA-Z']+")
+
+class ParagraphService:
+    def __init__(self, session: Session, paragraph_client: ParagraphClient, dictionary_client: DictionaryClient):
+        self.para_repo = ParagraphRepository(session)
+        self.dict_repo = DictionaryRepository(session)
+        self.paragraph_client = paragraph_client
+        self.dictionary_client = dictionary_client
+
+    def fetch_and_store(self) -> Dict:
+        text = self.paragraph_client.fetch_paragraph(count=1, sentences=50).strip()
+        saved = self.para_repo.add(text=text)
+
+        tokens = TOKEN_REGEX.findall(text.lower())
+        tokens = [t for t in tokens if len(t) > 1]
+        counts = Counter(tokens)
+        # Convert to list[tuple[str,int]] for repo
+        self.dict_repo.increment_counts(list(counts.items()))
+
+        return {"id": saved.id, "text": saved.text}
+
+    def search(self, words: List[str], op: str) -> list[dict[str, str | int]]:
+        op = op.lower().strip()
+
+        # default to 'or' if invalid
+        if op not in ("and", "or"):
+            op = "or"
+
+        # normalize words
+        words = [w.lower() for w in words if w and w.strip()]
+        if not words:
+            return []
+
+        # perform search and return
+        return self.para_repo.search_paras(words, op)
+
+    # /dictionary: read top 10 from dictionary table and fetch meanings
+    def top_words_with_defs(self, topK: int = 10) -> List[Dict]:
+        top = self.dict_repo.top_words(topK)
+        result = []
+        for row in top:
+            defs = self.dictionary_client.get_definitions(row.word)
+            result.append({"word": row.word, "count": row.count, "definitions": defs})
+        return result
