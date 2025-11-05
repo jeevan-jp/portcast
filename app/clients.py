@@ -25,6 +25,7 @@ class DictionaryClient:
 
     async def get_definitions(self, word: str) -> List[str]:
         url = f"{self.base_url}/{word}"
+        print(f"Fetching definitions for word: {word} from {url}")
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
             r = await client.get(url)
             if r.status_code != 200:

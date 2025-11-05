@@ -1,4 +1,5 @@
 import re
+import asyncio
 from collections import Counter
 from typing import List, Dict
 from sqlmodel import Session
@@ -47,10 +48,15 @@ class ParagraphService:
         return self.para_repo.search_paras(words, op)
 
     # /dictionary: read top 10 from dictionary table and fetch meanings
-    def top_words_with_defs(self, topK: int = 10) -> List[Dict]:
+    async def top_words_with_defs(self, topK: int = 10) -> List[Dict]:
         top = self.dict_repo.top_words(topK)
         result = []
-        for row in top:
-            defs = self.dictionary_client.get_definitions(row.word)
-            result.append({"word": row.word, "count": row.count, "definitions": defs})
+
+        # call API for all these words parallelly:
+        tasks = [self.dictionary_client.get_definitions(row.word) for row in top]
+        definitions = await asyncio.gather(*tasks)
+
+        for index in range(len(top)):
+            row = top[index]
+            result.append({"word": row.word, "count": row.count, "definitions": definitions[index]})
         return result

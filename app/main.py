@@ -46,11 +46,11 @@ def search_keywords(body: SearchBody, svc: ParagraphService = Depends(get_servic
 # found in all the paragraphs currently stored in the system.
 # ◦ Word definition should be retrieved from https://dictionaryapi.dev/
 @app.get("/dictionary")
-def dictionary(session: Session = Depends(get_session)):
+async def dictionary(session: Session = Depends(get_session)):
     print("Fetching top 10 words with definitions")
     svc = ParagraphService(session, ParagraphClient(), DictionaryClient())
     try:
-        top_words = svc.top_words_with_defs(topK=10)
+        top_words = await svc.top_words_with_defs(topK=10)
         return { "success": True, "dictionary": top_words }
     except Exception as err:
         print(f"Error in /dictionary: {err}")
