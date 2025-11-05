@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, BackgroundTasks, status
 from contextlib import asynccontextmanager
 from sqlmodel import Session
 from app.models.schemas import ParagraphOut, SearchBody
@@ -25,21 +25,17 @@ app = FastAPI(lifespan=lifespan)
 def portcasthealth():
     return { "success": True, "message": "Pong!" }
 
-# Fetch a paragraph and store it
-# ◦ No params are needed.
-# ◦ When this endpoint is hit, it should fetch 1 paragraph from
+# When this endpoint is hit, it should fetch 1 paragraph from
 # http://metaphorpsum.com/ with 50 sentences and store it in a
 # persistent storage layer and return it.
-@app.get("/fetch", response_model=ParagraphOut)
-def fetch_paragraph(svc: ParagraphService = Depends(get_service)):
-    return svc.fetch_and_store()
+@app.get("/fetch", response_model=ParagraphOut, status_code=status.HTTP_202_ACCEPTED)
+def fetch_paragraph(background_tasks: BackgroundTasks, svc: ParagraphService = Depends(get_service)):
+    return svc.fetch_and_store(background_tasks)
 
 # search through stored paragraphs
-# ◦ allow providing multiple words and one of the two operators: 'or' or
-# 'and'
+# ◦ allow providing multiple words and one of the two operators: 'or' or 'and'
 # ▪ “one”, “two”, “three”, with the “or” operator should return any
-# paragraphs that have at least one the words “one”, “two” or
-# “three”
+# paragraphs that have at least one the words “one”, “two” or “three”
 @app.post("/search")
 def search_keywords(body: SearchBody, svc: ParagraphService = Depends(get_service)):
     print(f"Searching for words: {body.words} with op: {body.op}")

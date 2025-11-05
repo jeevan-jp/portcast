@@ -5,6 +5,7 @@ from sqlmodel import Session
 from app.repositories.para_repo import ParagraphRepository
 from app.repositories.dictionary_repo import DictionaryRepository
 from app.clients import ParagraphClient, DictionaryClient
+from fastapi import BackgroundTasks
 
 TOKEN_REGEX = re.compile(r"[a-zA-Z']+")
 
@@ -15,15 +16,18 @@ class ParagraphService:
         self.paragraph_client = paragraph_client
         self.dictionary_client = dictionary_client
 
-    def fetch_and_store(self) -> Dict:
+    def fetch_and_store(self, background_tasks: BackgroundTasks) -> Dict:
         text = self.paragraph_client.fetch_paragraph(count=1, sentences=50).strip()
         saved = self.para_repo.add(text=text)
 
         tokens = TOKEN_REGEX.findall(text.lower())
         tokens = [t for t in tokens if len(t) > 1]
         counts = Counter(tokens)
-        # Convert to list[tuple[str,int]] for repo
-        self.dict_repo.increment_counts(list(counts.items()))
+
+        # store count of words in background
+        print('bg task')
+        background_tasks.add_task(self.dict_repo.increment_counts, list(counts.items()))
+        print('task added to bg')
 
         return {"id": saved.id, "text": saved.text}
 
