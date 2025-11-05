@@ -23,10 +23,10 @@ class DictionaryClient:
     def __init__(self, base_url: str = os.getenv('DICTIONARY_API', '')):
         self.base_url = base_url
 
-    def get_definitions(self, word: str) -> List[str]:
+    async def get_definitions(self, word: str) -> List[str]:
         url = f"{self.base_url}/{word}"
-        with httpx.Client(timeout=10.0, follow_redirects=True) as client:
-            r = client.get(url)
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+            r = await client.get(url)
             if r.status_code != 200:
                 return []
             data = r.json()
