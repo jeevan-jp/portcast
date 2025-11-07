@@ -5,12 +5,12 @@ services:
       dockerfile: Dockerfile
     image: portcast-assignment-api:latest
     environment:
-      DB_DIALECT: "mysql+pymysql"
-      DB_USER: "dev"
-      DB_PASSWORD: "OiIX-:lg,P2xt4:{"
-      DB_HOST: "34.131.41.76"
-      DB_PORT: "3306"
-      DB_NAME: "test"
+      DB_DIALECT: ${DB_DIALECT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
       PARAGRAPH_API: "http://metaphorpsum.com/paragraphs"
       DICTIONARY_API: "https://api.dictionaryapi.dev/api/v2/entries/en"
     ports:
